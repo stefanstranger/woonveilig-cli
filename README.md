@@ -18,6 +18,73 @@ This project is designed to work for both humans and AI agents (for example Open
 pip install -r requirements.txt
 ```
 
+## Quick Start for AI Agents
+
+Use this flow when an agent (for example OpenClaw) needs to install and operate the CLI with minimal ambiguity.
+
+### 1) Install
+
+```bash
+pip install -r requirements.txt
+```
+
+### 2) Configure credentials
+
+Set environment variables before running commands:
+
+```bash
+WOONVEILIG_USERNAME=your_screen_name_username
+WOONVEILIG_PASSWORD=your_password
+```
+
+Notes:
+- Username must be the screen name (not email).
+- Keep credentials out of source control.
+
+### 3) Authenticate and verify access
+
+```bash
+python woonveilig.py login
+python woonveilig.py status
+```
+
+Expected behavior:
+- Commands return plain JSON.
+- On success, status returns alarm account fields.
+
+### 4) Core control commands
+
+```bash
+python woonveilig.py arm --mode away
+python woonveilig.py arm --mode home
+python woonveilig.py disarm
+```
+
+### 5) Read data for automations
+
+```bash
+python woonveilig.py logs
+python woonveilig.py devices
+python woonveilig.py residents
+python woonveilig.py contacts
+python woonveilig.py info
+```
+
+### 6) Non-interactive health check
+
+```bash
+python woonveilig.py status
+```
+
+If auth is missing/expired, output is:
+
+```json
+{
+	"ok": false,
+	"error": "Not authenticated. Run 'login' first."
+}
+```
+
 ## Configuration
 
 Use environment variables (recommended for automation) or interactive login.
@@ -52,8 +119,6 @@ python woonveilig.py logs
 python woonveilig.py logs --start 0 --amount 50
 python woonveilig.py logs --all --output logs.json
 
-# Diagnostics
-python woonveilig.py --debug test-auth
 ```
 
 ## AI Agent Usage Notes
