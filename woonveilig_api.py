@@ -9,7 +9,7 @@ import json
 import os
 import time
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Optional
 
 import requests
 
@@ -211,24 +211,23 @@ class WoonVeiligClient:
         
         return response
 
-    def _try_control_requests(self, candidates: List[Tuple[str, str, Optional[dict]]]) -> dict:
-        """Try multiple control endpoint variants and return first successful response."""
-        attempts = []
-        for method, endpoint, payload in candidates:
-            kwargs = {}
-            if payload is not None:
-                kwargs["json"] = payload
-            response = self._request(method, endpoint, **kwargs)
-            if 200 <= response.status_code < 300:
-                try:
-                    return response.json()
-                except ValueError:
-                    return {"status_code": response.status_code, "text": response.text}
-            attempts.append(f"{method} {endpoint} -> {response.status_code}")
+    def _update_alarm_status(self, on: bool, at_home: bool) -> dict:
+        """Send alarm status update to the API.
 
-        raise WoonVeiligError(
-            "Failed to change alarm state. Tried: " + ", ".join(attempts)
+        Args:
+            on: True to arm, False to disarm.
+            at_home: True for home-arm (partial), False for full-arm (away).
+        """
+        payload = {"on": on, "atHome": at_home}
+        if self.debug:
+            print(f"[DEBUG] PUT {self.ENDPOINTS['alarm_status']} payload={payload}")
+        response = self._request(
+            "PUT", self.ENDPOINTS["alarm_status"], json=payload
         )
+        if self.debug:
+            print(f"[DEBUG] Response: {response.status_code} {response.text[:300]}")
+        response.raise_for_status()
+        return response.json()
 
     def get_alarm_log_total(self) -> int:
         """Get total number of alarm log entries."""
@@ -308,23 +307,22 @@ class WoonVeiligClient:
     def set_alarm_mode(self, mode: str) -> dict:
         """Set alarm mode to one of: home, away, disarm.
 
-        The mobile API has had small endpoint variations over time, so we try
-        several known patterns to maximize compatibility.
+        Sends a PUT to /egardiaOauth/secure/v1/alarmsystem/account with a JSON
+        body containing boolean fields 'on' and 'atHome':
+          - disarm:   {"on": false, "atHome": false}
+          - away:     {"on": true,  "atHome": false}  (full arm)
+          - home:     {"on": true,  "atHome": true}   (partial arm)
         """
         normalized_mode = mode.lower().strip()
         if normalized_mode not in {"home", "away", "disarm"}:
             raise ValueError("mode must be one of: home, away, disarm")
 
-        candidate_endpoints = [
-            ("POST", f"/egardiaOauth/secure/v1/alarmsystem/arm/{normalized_mode}", None),
-            ("POST", f"/egardiaOauth/secure/v1/alarmsystem/{normalized_mode}", None),
-            ("POST", f"/egardiaOauth/secure/v1/gateway/{normalized_mode}", None),
-            ("PUT", "/egardiaOauth/secure/v1/alarmsystem/account", {"state": normalized_mode}),
-            ("PUT", "/egardiaOauth/secure/v1/alarmsystem/account", {"alarmState": normalized_mode}),
-            ("POST", "/egardiaOauth/secure/v1/gateway/siren", {"state": normalized_mode}),
-        ]
-
-        return self._try_control_requests(candidate_endpoints)
+        if normalized_mode == "disarm":
+            return self._update_alarm_status(on=False, at_home=False)
+        elif normalized_mode == "away":
+            return self._update_alarm_status(on=True, at_home=False)
+        else:  # home
+            return self._update_alarm_status(on=True, at_home=True)
 
     @property
     def is_authenticated(self) -> bool:
