@@ -85,6 +85,12 @@ If auth is missing/expired, output is:
 }
 ```
 
+## For Humans
+
+Copy this instruction to your AI agent:
+
+> Install and configure this WoonVeilig CLI from README instructions, set `WOONVEILIG_USERNAME` and `WOONVEILIG_PASSWORD`, run `python woonveilig.py login`, verify with `python woonveilig.py status`, then use `arm --mode away|home` and `disarm` for control. Keep output in JSON and report any auth/control errors clearly.
+
 ## Configuration
 
 Use environment variables (recommended for automation) or interactive login.
