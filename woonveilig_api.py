@@ -217,13 +217,15 @@ class WoonVeiligClient:
         Args:
             on: True to arm, False to disarm.
             at_home: True for home-arm (partial), False for full-arm (away).
+
+        Uses PUT on the alarmsystem base endpoint with JSON body.
+        Response: {"changed": true} on success.
         """
+        endpoint = "/egardiaOauth/secure/v1/alarmsystem/"
         payload = {"on": on, "atHome": at_home}
         if self.debug:
-            print(f"[DEBUG] PUT {self.ENDPOINTS['alarm_status']} payload={payload}")
-        response = self._request(
-            "PUT", self.ENDPOINTS["alarm_status"], json=payload
-        )
+            print(f"[DEBUG] PUT {endpoint} payload={payload}")
+        response = self._request("PUT", endpoint, json=payload)
         if self.debug:
             print(f"[DEBUG] Response: {response.status_code} {response.text[:300]}")
         response.raise_for_status()
